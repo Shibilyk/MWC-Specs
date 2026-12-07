@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch --env-file=.env src/index.js",
-    "start": "node --env-file=.env src/index.js",
-    "seed": "node --env-file=.env src/seed.js"
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "seed": "node src/seed.js"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
@@ -14,7 +14,6 @@
     "express": "^4.21.0",
     "mongoose": "^8.8.0",
     "multer": "^1.4.5-lts.1",
-    "pdf-lib": "^1.17.1",
-    "puppeteer": "^23.0.0"
+    "pdf-lib": "^1.17.1"
   }
 }

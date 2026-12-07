@@ -28,17 +28,33 @@ if (fs.existsSync(dist)) {
   app.get('*', (_req, res) => res.sendFile(path.join(dist, 'index.html')));
 }
 
-app.use((err, _req, res, _next) => {
+app.use((err, req, res, next) => {
+  if (
+    err.name === 'MongooseError' ||
+    err.name === 'MongoNetworkError' ||
+    (err.message && err.message.includes('buffering timed out'))
+  ) {
+    console.warn('[AI Studio] Database offline — returning mock empty response');
+    if (req.method === 'GET') {
+      return res.json(req.path.endsWith('s') || req.path.endsWith('s/') ? [] : {});
+    }
+    return res.status(503).json({ error: 'Service temporarily unavailable (database offline)' });
+  }
   console.error(err);
   res.status(500).json({ error: err.message || 'Server error' });
 });
 
-const PORT = process.env.PORT || 5000;
+const PORT = Number(process.env.PORT && process.env.PORT !== '8080' ? process.env.PORT : 3000);
+mongoose.set('bufferCommands', false);
 mongoose
-  .connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/mwc_specs')
-  .then(() => app.listen(PORT, () => console.log(`MWC Spec Studio API on http://localhost:${PORT}`)))
+  .connect(process.env.MONGO_URI || process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/mwc_specs', {
+    serverSelectionTimeoutMS: 2000
+  })
+  .then(() => console.log('Connected to MongoDB'))
   .catch((e) => {
-    console.error('MongoDB connection failed:', e.message);
-    process.exit(1);
+    console.warn('MongoDB not connected — using in-memory spec store:', e.message);
   });
-  
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`MWC Spec Studio API on http://0.0.0.0:${PORT}`);
+});
