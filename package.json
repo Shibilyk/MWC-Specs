@@ -1,0 +1,16 @@
+{
+  "name": "mwc-spec-studio",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Metal Work Co. — AI spec sheet studio (MERN)",
+  "scripts": {
+    "install:all": "npm install && npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently -n server,client -c blue,red \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "seed": "npm run seed --prefix server",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  }
+}

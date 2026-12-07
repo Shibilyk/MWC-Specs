@@ -1,0 +1,342 @@
+{
+  "title": {
+    "en": "Refuse Compactor",
+    "ar": "صندوق ضاغط نفايات تحميل خلفي"
+  },
+  "model": {
+    "en": "MWC-RLC22",
+    "ar": "ام دبليو سي - ار ال سي 22"
+  },
+  "revision": "R.1",
+  "coverImage": "",
+  "headline": [
+    {
+      "en": "Capacity 22 Cubic Yard",
+      "ar": "سعة 22 ياردة مكعبة"
+    },
+    {
+      "en": "Hydraulic Winch",
+      "ar": "ونش هيدروليك"
+    },
+    {
+      "en": "Rear Shutter Curtain",
+      "ar": "ستارة خلفية"
+    }
+  ],
+  "keySpecs": [
+    {
+      "label": {
+        "en": "Model",
+        "ar": "الطراز"
+      },
+      "value": {
+        "en": "MWC-RLC22",
+        "ar": "ام دبليو سي - ار ال سي 22"
+      }
+    },
+    {
+      "label": {
+        "en": "Body capacity",
+        "ar": "سعة الصندوق"
+      },
+      "value": {
+        "en": "22 cubic yard",
+        "ar": "22 ياردة مكعبة"
+      }
+    },
+    {
+      "label": {
+        "en": "Compaction ratio",
+        "ar": "نسبة الكبس"
+      },
+      "value": {
+        "en": "3:1 - 5:1",
+        "ar": "3:1 - 5:1"
+      }
+    },
+    {
+      "label": {
+        "en": "Compressed waste capacity",
+        "ar": "وزن النفايات المضغوطة"
+      },
+      "value": {
+        "en": "6 - 8 tons",
+        "ar": "6 - 8 طن"
+      }
+    },
+    {
+      "label": {
+        "en": "Body floor",
+        "ar": "أرضية الصندوق"
+      },
+      "value": {
+        "en": "5 mm S500MC",
+        "ar": "5 مم (اس 500 أم سي)"
+      }
+    },
+    {
+      "label": {
+        "en": "Body sides & roof",
+        "ar": "جوانب وسقف الصندوق"
+      },
+      "value": {
+        "en": "4 mm S355JR",
+        "ar": "4 مم (اس 355 جي ار)"
+      }
+    },
+    {
+      "label": {
+        "en": "Hopper loading capacity",
+        "ar": "سعة تحميل القادوس"
+      },
+      "value": {
+        "en": "2 cubic yard (1.7 m³) per cycle",
+        "ar": "2 ياردة مكعبة (1.7 م³) لكل دورة"
+      }
+    },
+    {
+      "label": {
+        "en": "Hydraulic oil tank",
+        "ar": "خزان الزيت الهيدروليكي"
+      },
+      "value": {
+        "en": "180 liters",
+        "ar": "180 لتر"
+      }
+    },
+    {
+      "label": {
+        "en": "Winch lifting capacity",
+        "ar": "سعة رفع الونش"
+      },
+      "value": {
+        "en": "12,000 lbs (5450 kg)",
+        "ar": "12,000 رطل (5450 كجم)"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "title": {
+        "en": "General Features",
+        "ar": "الملامح العامة"
+      },
+      "items": [
+        {
+          "en": "Easy mechanical operation with a fast two-step semi-automatic compaction cycle, easy to service, and designed for tough, heavy-duty operation",
+          "ar": "تشغيل ميكانيكي سهل مع دورة ضغط شبه أوتوماتيكية سريعة من خطوتين، سهل الصيانة، ومصمم للعمل الشاق والظروف القاسية"
+        },
+        {
+          "en": "The compaction ratio (volume) varies between 3:1-5:1 depending on the characteristic of the garbage being collected",
+          "ar": "ضغط النفايات بين جدارين بقوة معينة يؤدي الى نسبة كبس عالية تتراوح بين 3:1 - 5:1 حسب نوعية النفايات"
+        },
+        {
+          "en": "Designed to handle large volumes of wet and or dry general waste",
+          "ar": "مصمم للتعامل مع كميات كبيرة من النفايات العامة الرطبة و/أو الجافة"
+        },
+        {
+          "en": "Compressed waste capacity: 6-8 tons (varies by waste density and truck's net load)",
+          "ar": "معدل وزن النفايات المضغوطة يتراوح بين (6 - 8) طن بحسب كثافتها النوعية وذلك وفقا للحمولة الصافية للشاحنة"
+        }
+      ]
+    },
+    {
+      "title": {
+        "en": "Body Features",
+        "ar": "الصندوق"
+      },
+      "items": [
+        {
+          "en": "Baffled shape cross-section",
+          "ar": "صندوق ذو مقطع عرضي بشكل مضلّع (منتفخ)"
+        },
+        {
+          "en": "Mounted on full length U-channels",
+          "ar": "مثبت على قنوات على شكل U بطول كامل"
+        },
+        {
+          "en": "Incorporated with ejector plate for compaction and hydraulically operated to discharge the garbage",
+          "ar": "مزود بجدار ضاغط داخلي لعمليات الكبس، ويعمل هيدروليكياً لتفريغ النفايات"
+        },
+        {
+          "en": "Floor made of 5 mm thickness high tensile steel (S500MC), sides & roof made of 4 mm thickness high tensile steel (S355JR)",
+          "ar": "الأرضية مصنوعة من صلب عالي المتانة بسماكة 5 مم (اس 500 أم سي)، والجوانب والسقف من صلب عالي المتانة بسماكة 4 مم (اس 355 جي ار)"
+        },
+        {
+          "en": "Ejection plate moves on the rails welded above from the floor inner sides of the body",
+          "ar": "تتحرك جدار ضاغط داخلي على سكك ملحومة في الأعلى على الجوانب الداخلية لأرضية الهيكل"
+        },
+        {
+          "en": "The ejector plate stays at the rear side of the body near to tailgate when there is no garbage inside the body",
+          "ar": "تبقى جدار ضاغط داخلي في الجهة الخلفية من الصندوق بالقرب من الباب الخلفي عند عدم وجود نفايات"
+        },
+        {
+          "en": "The ejector plate moves automatically to the front side by a counter pressure valve when the compaction system is loaded",
+          "ar": "تتحرك جدار ضاغط داخلي تلقائياً إلى الأمام بواسطة صمام ضغط عكسي عند تشغيل نظام الكبس"
+        },
+        {
+          "en": "Discharging by a double acting telescopic cylinder",
+          "ar": "يتم التفريغ باستخدام أسطوانة هيدروليكية تلسكوبية تعمل في الاتجاهين"
+        },
+        {
+          "en": "Flooring, sides and roof are robotically welded",
+          "ar": "لحامات متصلة ومستمرة لكل من الأرضيات، الجانبين والسقف بواسطة نظام لحام آلي"
+        },
+        {
+          "en": "Compaction operation control at rear side of hopper",
+          "ar": "التحكم في عملية الكبس يتم من الجهة الخلفية للقادوس"
+        },
+        {
+          "en": "Ejection control at side of the body behind the cabin driver side",
+          "ar": "التحكم في عملية الطرد يتم من جانب الصندوق خلف كابينة السائق"
+        },
+        {
+          "en": "Tailgate lifts control at side of the body behind the cabin driver side",
+          "ar": "التحكم في رفع الباب الخلفي يتم من جانب الصندوق خلف كابينة السائق"
+        },
+        {
+          "en": "Grab handles and rear footsteps on each sides of the tailgate",
+          "ar": "مزود بمقابض إمساك وخطوات خلفية على جانبي الباب الخلفي"
+        }
+      ]
+    },
+    {
+      "title": {
+        "en": "Hydraulic System",
+        "ar": "نظام الهيدروليك"
+      },
+      "items": [
+        {
+          "en": "Power take off driven hydraulic pump",
+          "ar": "طلمبة هيدروليكية تعمل بواسطة ترس أخذ الحركة"
+        },
+        {
+          "en": "Hydraulic oil tank capacity 180 liters with: 60 micron oil filter; filling cap with air breather; level indicator with temperature gauge",
+          "ar": "سعة خزان الزيت الهيدروليكي 180 لتر مع الملحقات التالية: فلتر زيت بقدرة 60 ميكرون، غطاء تعبئة مع مهوي (تنفيس هواء)، مؤشر مستوى مزود بمقياس حرارة"
+        },
+        {
+          "en": "Primary valve: to operate ejector plate and tailgate, mounted behind the cabin on driver side",
+          "ar": "وحدة تحكم ابتدائية لتشغيل الجدار الضاغط والباب الخلفي مثبتة في مقدمة الصندوق خلف كابينة السيارة"
+        },
+        {
+          "en": "Secondary valve: to operate packing mechanism and hydraulic winch (cable actuated), mounted at curb side on the tailgate outer side wall",
+          "ar": "وحدة تحكم ثانوية لتشغيل ميكانيكية الكبس والونش الهيدروليكي، تعمل بواسطة كابلات مثبتة على يمين الباب الخلفي"
+        },
+        {
+          "en": "All hydraulic cylinders are hard chrome plated",
+          "ar": "جميع مكابس الهيدروليك مطلية بالكروم المضاد للصدأ"
+        }
+      ]
+    },
+    {
+      "title": {
+        "en": "Hopper",
+        "ar": "القادوس"
+      },
+      "items": [
+        {
+          "en": "Floor made of 6 mm thickness high tensile steel wear resistant plate (S500MC)",
+          "ar": "الأرضية مصنوعة من صفائح فولاذ عالي المتانة ومقاوم للتآكل بسماكة 6 مم (اس 500 أم سي)"
+        },
+        {
+          "en": "Sides made of 4 mm thickness high tensile steel wear resistant plate (S355JR)",
+          "ar": "الجوانب مصنوعة من صفائح فولاذ عالي المتانة ومقاوم للتآكل بسماكة 4 مم (اس 355 جي ار)"
+        },
+        {
+          "en": "Sides are robotically welded",
+          "ar": "الجوانب ملحومة بواسطة نظام لحام آلي"
+        },
+        {
+          "en": "Loading capacity 2 cubic yard (1.7 cubic meter) per cycle",
+          "ar": "سعة التحميل 2 ياردة مكعبة (1.7 متر مكعب) لكل دورة"
+        },
+        {
+          "en": "Manual locking with leak proof rubber seal",
+          "ar": "اقفال يدوية مع حاجز مطاطي بين الجزء الخلفي والصندوق لمنع تسرب السوائل"
+        },
+        {
+          "en": "Rear footsteps",
+          "ar": "دعاسات خلفية لوقوف العمال"
+        },
+        {
+          "en": "Tailgate lifted by means of two double acting hydraulic cylinders",
+          "ar": "يتم رفع الباب الخلفي باستخدام أسطوانتين هيدروليكيتين"
+        },
+        {
+          "en": "Tailgate is connected to the body with top hinges",
+          "ar": "الباب الخلفي متصل بالهيكل بواسطة مفصلات علوية"
+        },
+        {
+          "en": "The hopper roof is covered with a smooth cover to prevent any waste from being stored on top of it",
+          "ar": "سقف القادوس مغطى بغطاء أملس لمنع تخزين اي نفايات فوقه"
+        }
+      ]
+    },
+    {
+      "title": {
+        "en": "Accessories",
+        "ar": "ملحقات"
+      },
+      "items": [
+        {
+          "en": "Hydraulic winch lifting capacity 12,000 lbs. (5450 Kg) to lift standard 2, 4 & 6 cubic yard containers",
+          "ar": "ونش هيدروليكي بسعة رفع 12,000 رطل (5450 كجم) لرفع الحاويات القياسية بسعة 2 و4 و6 ياردة مكعبة"
+        },
+        {
+          "en": "Aluminum spring loaded manually operated rear curtain shutter",
+          "ar": "ستارة خلفية بوزن خفيف مصنوعة من شرائح الألمنيوم تسحب لأسفل يدوياً وترتفع لأعلى ذاتياً بواسطة سوستة"
+        },
+        {
+          "en": "Revolving beacon light at top of the tailgate",
+          "ar": "لمبة إنارة تحذيرية دوارة داخل شبك حديدي في أعلى الباب الخلفي وعواكس ضوئية في الخلف"
+        },
+        {
+          "en": "Two mudguards with rubber flaps around the rear tires",
+          "ar": "رفارف مع نسافات من المطاط المقوى فوق الإطارات الخلفية"
+        },
+        {
+          "en": "Working LED lamp at top of the tailgate",
+          "ar": "إضاءة خلفية LED للعمل الليلي"
+        },
+        {
+          "en": "Tail lights with protection",
+          "ar": "أضواء خلفية في الجوانب الخلفية مع شبك للحماية"
+        },
+        {
+          "en": "Side safety barriers as per SASO requirement",
+          "ar": "حواجز أمان جانبية حسب متطلبات الهيئة السعودية للمواصفات والمقاييس والجودة"
+        }
+      ]
+    },
+    {
+      "title": {
+        "en": "Finishing",
+        "ar": "الدهان"
+      },
+      "items": [
+        {
+          "en": "All surfaces prepared free of rust, scales and contaminations and applied by putty for good finishing",
+          "ar": "جميع الأسطح الخارجية معالجة لإزالة أي بقايا من الصدأ بالإضافة إلى المعجون لضمان سطح أملس وخال من النتوءات"
+        },
+        {
+          "en": "Two coats of zinc phosphate epoxy primer",
+          "ar": "طبقتين من الابوكسي (زنك فوسفيت) مضاد للصدأ"
+        },
+        {
+          "en": "One coat of polyurethane on your request (mono-color)",
+          "ar": "طبقة من البولي يوريثين باللون النهائي حسب الطلب (لون واحد فقط)"
+        },
+        {
+          "en": "Logos, stripes and writings are excluded",
+          "ar": "الشعارات، الكتابات والخطوط غير مشمولة في هذه المواصفات"
+        }
+      ]
+    }
+  ],
+  "gallery": [],
+  "reviewNotes": [
+    "Seeded from the official MWC-RLC22 brochure (R.1, 2026). Add the cover photo and the technical drawing from the editor."
+  ],
+  "truckType": "rear-loader",
+  "year": 2026
+}

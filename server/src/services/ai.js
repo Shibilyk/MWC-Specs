@@ -1,0 +1,247 @@
+import { GoogleGenAI, Type } from '@google/genai';
+import { getTruckType } from '../config/truckTypes.js';
+
+const MODEL = process.env.AI_MODEL || 'gemini-2.5-flash';
+let ai;
+const getClient = () => {
+  if (!process.env.GEMINI_API_KEY) {
+    throw new Error('Missing GEMINI_API_KEY on the server.');
+  }
+  return (ai ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }));
+};
+
+/* ---------- schema ---------- */
+const bi = {
+  type: Type.OBJECT,
+  properties: { en: { type: Type.STRING }, ar: { type: Type.STRING } },
+  required: ['en', 'ar']
+};
+const biList = { type: Type.ARRAY, items: bi };
+
+export const SPEC_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    title: bi,
+    model: bi,
+    headline: biList,
+    keySpecs: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: { label: bi, value: bi },
+        required: ['label', 'value']
+      }
+    },
+    sections: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: { title: bi, items: biList },
+        required: ['title', 'items']
+      }
+    },
+    gallery: {
+      type: Type.ARRAY,
+      items: { type: Type.OBJECT, properties: { caption: bi }, required: ['caption'] }
+    },
+    reviewNotes: { type: Type.ARRAY, items: { type: Type.STRING } }
+  },
+  required: ['title', 'model', 'headline', 'keySpecs', 'sections']
+};
+
+/* ---------- helpers ---------- */
+// Flat, deterministic list of every bilingual {en, ar} field in a spec.
+export function flatBi(spec) {
+  const out = [];
+  const add = (o) => {
+    if (o) {
+      o.en ??= '';
+      o.ar ??= '';
+      if (typeof o.en !== 'string') o.en = String(o.en);
+      if (typeof o.ar !== 'string') o.ar = String(o.ar);
+      out.push(o);
+    }
+  };
+  if (!spec || typeof spec !== 'object') return out;
+  add(spec.title);
+  add(spec.model);
+  (spec.headline || []).forEach(add);
+  (spec.keySpecs || []).forEach((k) => {
+    add(k.label);
+    add(k.value);
+  });
+  (spec.sections || []).forEach((s) => {
+    add(s.title);
+    (s.items || []).forEach(add);
+  });
+  (spec.gallery || []).forEach((g) => add(g.caption));
+  return out;
+}
+
+export function normalize(spec) {
+  if (!spec || typeof spec !== 'object' || Array.isArray(spec)) {
+    throw new Error('The AI result was not a valid specification object.');
+  }
+  spec.title ??= { en: '', ar: '' };
+  spec.model ??= { en: '', ar: '' };
+  spec.headline ??= [];
+  spec.keySpecs ??= [];
+  spec.sections ??= [];
+  spec.gallery ??= [];
+  spec.reviewNotes ??= [];
+  spec.revision ??= 'R.1';
+  spec.coverImage ??= '';
+  flatBi(spec);
+  return spec;
+}
+
+const hasEmpty = (spec) => flatBi(spec).some((b) => !b.en.trim() || !b.ar.trim());
+
+// Strip heavy fields (images) before sending a spec to the model.
+const slim = (spec) => ({
+  title: spec.title,
+  model: spec.model,
+  headline: spec.headline,
+  keySpecs: spec.keySpecs,
+  sections: spec.sections,
+  gallery: (spec.gallery || []).map((g) => ({ caption: g.caption }))
+});
+
+async function callStructured({ systemInstruction, contents }) {
+  const res = await getClient().models.generateContent({
+    model: MODEL,
+    contents,
+    config: {
+      systemInstruction,
+      responseMimeType: 'application/json',
+      responseSchema: SPEC_SCHEMA,
+      maxOutputTokens: 16000
+    }
+  });
+
+  if (!res.text) {
+    throw new Error('The AI did not return a structured result. Please try again.');
+  }
+
+  try {
+    return JSON.parse(res.text);
+  } catch {
+    throw new Error('The AI returned invalid JSON. Please try again.');
+  }
+}
+
+/* ---------- prompts ---------- */
+const HOUSE_STYLE = `
+You write standard technical specification sheets for Metal Work Co. (شركة تصنيع المعادن), a Saudi manufacturer of
+refuse compactors and truck bodies. Every text field is bilingual: "en" (English) and "ar" (Arabic).
+
+STYLE
+- Short, factual, spec-sheet phrasing. One idea per bullet. No marketing fluff, no trailing full stops needed.
+- English: sentence case, technical register. Headline lines are short and UPPER-CASE-friendly (e.g. "CAPACITY 22 CUBIC YARD").
+- Arabic: clear Modern Standard Arabic, technical register, natural (not word-for-word) phrasing.
+  Keep material grades, standards and codes in Latin characters (S500MC, S355JR, SASO, PTO, LED).
+  Use Western digits (0-9) for numbers and units.
+- Item i in "en" and item i in "ar" MUST be the same statement (rows are shown side by side).
+- Master-template section order: General Features, Body Features, any type-specific sections (e.g. Hydraulic System, Hopper), Accessories, Finishing
+  (use whatever sections fit the product; do not force empty ones).
+- keySpecs: 6-12 rows of the most important measurable data (label + value), values bilingual.
+- headline: 3-4 short lines shown on the cover under the product title (capacity, key equipment...).
+
+ACCURACY — IMPORTANT
+- Use ONLY facts, figures, grades and dimensions that the user supplied or that appear in the reference material.
+- Never invent numbers. If a needed value is unknown, write "[TBC]" in English and "[يحدد لاحقاً]" in Arabic and add a
+  short note to "reviewNotes" explaining what must be confirmed.
+- Add reviewNotes for anything a human engineer should double-check.
+`;
+
+const GENERATE_SYSTEM = `${HOUSE_STYLE}
+TASK: Produce a complete new specification sheet from the user's request. If an existing company standard spec is supplied,
+follow its structure, section names, tone and level of detail, but change content to match the new product.`;
+
+const TRANSLATE_SYSTEM = `${HOUSE_STYLE}
+TASK: You receive a spec JSON where some "en" or "ar" strings are empty. Return the SAME structure with the SAME number
+of items in the SAME order, filling every empty string with a faithful, natural translation of its counterpart.
+Where both are present, copy them unchanged. If a model name has no Arabic yet, transliterate it into Arabic letters
+(e.g. MWC-RLC22 -> ام دبليو سي - ار ال سي 22). Do not add or remove items. Leave reviewNotes empty unless you notice a
+real mismatch between the two languages.`;
+
+const IMPORT_SYSTEM = `${HOUSE_STYLE}
+TASK: Read the attached spec-sheet PDF (it may be English, Arabic or bilingual; look at the page images, not only text,
+because Arabic text extraction is often scrambled). Reproduce its content faithfully as structured data:
+- Keep the original wording; do NOT paraphrase or "improve".
+- Pair each English bullet with its Arabic counterpart so item i matches item i. If a language is missing, leave that
+  string empty ("").
+- Put cover lines in "headline" (without the "MODEL :" line, which goes in "model"), measurable data in "keySpecs"
+  (extract from the text; do not invent), and everything else in "sections" with the original section titles.
+- Do not include contact/branch details or the "subject to change" disclaimer — they are added automatically.`;
+
+/* ---------- public API ---------- */
+export async function generateSpec({ prompt, base, truckType }) {
+  const parts = [`REQUEST:\n${prompt}`];
+  const preset = getTruckType(truckType);
+  if (preset) {
+    parts.push(
+      `TRUCK TYPE: ${preset.name.en} / ${preset.name.ar}\nUse EXACTLY these section titles (English and Arabic) in this order, skipping a section only if it truly does not apply:\n${JSON.stringify(preset.sections)}\nSet the title field to the truck type name unless the request says otherwise.`
+    );
+  }
+  if (base) {
+    parts.push(
+      `EXISTING COMPANY STANDARD SPEC (follow its structure and tone; do not copy figures that do not apply):\n${JSON.stringify(slim(base))}`
+    );
+  }
+
+  let spec = await callStructured({
+    systemInstruction: GENERATE_SYSTEM,
+    contents: parts.join('\n\n')
+  });
+  normalize(spec);
+  if (hasEmpty(spec)) spec = await translateSpec(spec, 'fill');
+  return spec;
+}
+
+export async function translateSpec(spec, mode = 'fill') {
+  normalize(spec);
+  const work = structuredClone(spec);
+  const refs = flatBi(work);
+  if (mode === 'en2ar') refs.forEach((r) => (r.ar = ''));
+  if (mode === 'ar2en') refs.forEach((r) => (r.en = ''));
+
+  const out = await callStructured({
+    systemInstruction: TRANSLATE_SYSTEM,
+    contents: JSON.stringify(slim(work))
+  });
+
+  const orig = flatBi(spec);
+  const got = flatBi(out);
+  if (orig.length !== got.length) {
+    throw new Error('Translation changed the number of items. Nothing was modified — please retry.');
+  }
+  orig.forEach((o, i) => {
+    const g = got[i];
+    if (mode === 'en2ar') o.ar = g.ar;
+    else if (mode === 'ar2en') o.en = g.en;
+    else {
+      o.en = o.en.trim() ? o.en : g.en;
+      o.ar = o.ar.trim() ? o.ar : g.ar;
+    }
+  });
+  return spec;
+}
+
+export async function importPdf(buffer) {
+  let spec = await callStructured({
+    systemInstruction: IMPORT_SYSTEM,
+    contents: [
+      {
+        inlineData: {
+          mimeType: 'application/pdf',
+          data: buffer.toString('base64')
+        }
+      },
+      'Extract this specification sheet into structured data.'
+    ]
+  });
+  normalize(spec);
+  if (hasEmpty(spec)) spec = await translateSpec(spec, 'fill');
+  return spec;
+}

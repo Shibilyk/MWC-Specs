@@ -1,0 +1,49 @@
+import { Router } from 'express';
+import multer from 'multer';
+import { generateSpec, translateSpec, importPdf } from '../services/ai.js';
+
+const router = Router();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
+
+const wrap = (fn) => (req, res) =>
+  fn(req, res).catch((err) => {
+    console.error('[ai]', err);
+    const msg = err?.status === 401 || err?.status === 403
+      ? 'Invalid or missing GEMINI_API_KEY on the server.'
+      : err.message || 'AI request failed';
+    res.status(err?.status && err.status < 600 ? err.status : 500).json({ error: msg });
+  });
+
+// Auto-spec maker: prompt (+ optional existing spec as the company-standard base)
+router.post(
+  '/generate',
+  wrap(async (req, res) => {
+    const { prompt, base, truckType } = req.body || {};
+    if (!prompt || prompt.trim().length < 5) return res.status(400).json({ error: 'Please describe the product.' });
+    res.json(await generateSpec({ prompt: prompt.trim(), base, truckType }));
+  })
+);
+
+// AI translation: mode = fill (only empty fields) | en2ar | ar2en (overwrite the target side)
+router.post(
+  '/translate',
+  wrap(async (req, res) => {
+    const { spec, mode = 'fill' } = req.body || {};
+    if (!spec) return res.status(400).json({ error: 'spec is required' });
+    if (!['fill', 'en2ar', 'ar2en'].includes(mode)) return res.status(400).json({ error: 'invalid mode' });
+    res.json(await translateSpec(spec, mode));
+  })
+);
+
+// PDF reader: upload an existing spec PDF -> editable structured spec
+router.post(
+  '/import-pdf',
+  upload.single('file'),
+  wrap(async (req, res) => {
+    if (!req.file) return res.status(400).json({ error: 'Attach a PDF file.' });
+    if (req.file.mimetype !== 'application/pdf') return res.status(400).json({ error: 'Only PDF files are supported.' });
+    res.json(await importPdf(req.file.buffer));
+  })
+);
+
+export default router;
