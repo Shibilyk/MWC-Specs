@@ -1,13 +1,23 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { getTruckType } from '../config/truckTypes.js';
 
-const MODEL = process.env.AI_MODEL || 'gemini-2.5-flash';
+const MODEL = process.env.AI_MODEL || 'gemini-4-hydrogen';
 let ai;
 const getClient = () => {
-  if (!process.env.GEMINI_API_KEY) {
-    throw new Error('Missing GEMINI_API_KEY on the server.');
+  const key = process.env.GEMINI_API_KEY?.trim();
+  if (!key || key === 'MY_GEMINI_API_KEY') {
+    const err = new Error('Missing or unconfigured GEMINI_API_KEY. Please add a valid Gemini API key in Settings > Secrets.');
+    err.status = 401;
+    throw err;
   }
-  return (ai ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }));
+  return (ai ??= new GoogleGenAI({
+    apiKey: key,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build'
+      }
+    }
+  }));
 };
 
 /* ---------- schema ---------- */
@@ -107,14 +117,14 @@ const slim = (spec) => ({
   gallery: (spec.gallery || []).map((g) => ({ caption: g.caption }))
 });
 
-async function callStructured({ systemInstruction, contents }) {
+async function callStructured({ systemInstruction, contents, schema = SPEC_SCHEMA }) {
   const res = await getClient().models.generateContent({
     model: MODEL,
     contents,
     config: {
       systemInstruction,
       responseMimeType: 'application/json',
-      responseSchema: SPEC_SCHEMA,
+      responseSchema: schema,
       maxOutputTokens: 16000
     }
   });
@@ -201,14 +211,17 @@ export async function generateSpec({ prompt, base, truckType }) {
 
 export async function translateSpec(spec, mode = 'fill') {
   normalize(spec);
+  if (mode === 'fill' && !hasEmpty(spec)) return spec;
+
   const work = structuredClone(spec);
   const refs = flatBi(work);
   if (mode === 'en2ar') refs.forEach((r) => (r.ar = ''));
   if (mode === 'ar2en') refs.forEach((r) => (r.en = ''));
 
+  const counts = `Preserve exact array lengths: headline=${work.headline.length}, keySpecs=${work.keySpecs.length}, sections=${work.sections.length} (items per section: [${work.sections.map((s) => (s.items || []).length).join(', ')}]), gallery=${work.gallery.length}.`;
   const out = await callStructured({
     systemInstruction: TRANSLATE_SYSTEM,
-    contents: JSON.stringify(slim(work))
+    contents: `${counts}\n\n${JSON.stringify(slim(work))}`
   });
 
   const orig = flatBi(spec);
@@ -244,4 +257,154 @@ export async function importPdf(buffer) {
   normalize(spec);
   if (hasEmpty(spec)) spec = await translateSpec(spec, 'fill');
   return spec;
+}
+
+const REWRITE_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    title: bi,
+    model: bi,
+    headlineEdits: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          index: { type: Type.INTEGER },
+          en: { type: Type.STRING },
+          ar: { type: Type.STRING }
+        },
+        required: ['index', 'en', 'ar']
+      }
+    },
+    keySpecEdits: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          index: { type: Type.INTEGER },
+          label: bi,
+          value: bi
+        },
+        required: ['index', 'label', 'value']
+      }
+    },
+    sectionTitleEdits: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          sectionIndex: { type: Type.INTEGER },
+          en: { type: Type.STRING },
+          ar: { type: Type.STRING }
+        },
+        required: ['sectionIndex', 'en', 'ar']
+      }
+    },
+    sectionItemEdits: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          sectionIndex: { type: Type.INTEGER },
+          itemIndex: { type: Type.INTEGER },
+          en: { type: Type.STRING },
+          ar: { type: Type.STRING }
+        },
+        required: ['sectionIndex', 'itemIndex', 'en', 'ar']
+      }
+    },
+    galleryCaptionEdits: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          index: { type: Type.INTEGER },
+          en: { type: Type.STRING },
+          ar: { type: Type.STRING }
+        },
+        required: ['index', 'en', 'ar']
+      }
+    },
+    reviewNotes: { type: Type.ARRAY, items: { type: Type.STRING } }
+  },
+  required: ['headlineEdits', 'keySpecEdits', 'sectionItemEdits', 'reviewNotes']
+};
+
+const REWRITE_SYSTEM = `${HOUSE_STYLE}
+TASK: You are performing a small, surgical rewrite on an existing specification sheet.
+You receive the current indexed specification JSON and an EDIT REQUEST from the engineer.
+- Change ONLY the specific fields/items that must change to satisfy the EDIT REQUEST (for example: updating body capacity, model code, thickness, tank volume, or a specific bullet).
+- Return ONLY the modified entries in headlineEdits, keySpecEdits, sectionTitleEdits, sectionItemEdits, galleryCaptionEdits, and (only if they changed) title / model.
+- Do NOT include unchanged items in any edit array — leaving them out guarantees the rest of the specification stays 100% untouched.
+- Whenever you edit an item, provide BOTH "en" and "ar" updated consistently in the same technical register, preserving all surrounding wording that did not change.`;
+
+export async function rewriteSpec({ spec, instruction }) {
+  const work = structuredClone(spec);
+  normalize(work);
+
+  const indexed = {
+    title: work.title,
+    model: work.model,
+    headline: work.headline.map((h, index) => ({ index, en: h.en, ar: h.ar })),
+    keySpecs: work.keySpecs.map((k, index) => ({ index, label: k.label, value: k.value })),
+    sections: work.sections.map((s, sectionIndex) => ({
+      sectionIndex,
+      title: s.title,
+      items: (s.items || []).map((it, itemIndex) => ({ itemIndex, en: it.en, ar: it.ar }))
+    })),
+    gallery: work.gallery.map((g, index) => ({ index, caption: g.caption }))
+  };
+
+  const patch = await callStructured({
+    systemInstruction: REWRITE_SYSTEM,
+    contents: `EDIT REQUEST:\n${instruction}\n\nCURRENT INDEXED SPEC:\n${JSON.stringify(indexed)}`,
+    schema: REWRITE_SCHEMA
+  });
+
+  if (patch.title && (patch.title.en?.trim() || patch.title.ar?.trim())) {
+    work.title = {
+      en: patch.title.en?.trim() ? String(patch.title.en) : work.title.en,
+      ar: patch.title.ar?.trim() ? String(patch.title.ar) : work.title.ar
+    };
+  }
+  if (patch.model && (patch.model.en?.trim() || patch.model.ar?.trim())) {
+    work.model = {
+      en: patch.model.en?.trim() ? String(patch.model.en) : work.model.en,
+      ar: patch.model.ar?.trim() ? String(patch.model.ar) : work.model.ar
+    };
+  }
+  for (const e of patch.headlineEdits || []) {
+    if (Number.isInteger(e.index) && work.headline[e.index]) {
+      work.headline[e.index] = { en: String(e.en ?? ''), ar: String(e.ar ?? '') };
+    }
+  }
+  for (const e of patch.keySpecEdits || []) {
+    if (Number.isInteger(e.index) && work.keySpecs[e.index]) {
+      work.keySpecs[e.index] = {
+        label: { en: String(e.label?.en ?? work.keySpecs[e.index].label.en), ar: String(e.label?.ar ?? work.keySpecs[e.index].label.ar) },
+        value: { en: String(e.value?.en ?? work.keySpecs[e.index].value.en), ar: String(e.value?.ar ?? work.keySpecs[e.index].value.ar) }
+      };
+    }
+  }
+  for (const e of patch.sectionTitleEdits || []) {
+    if (Number.isInteger(e.sectionIndex) && work.sections[e.sectionIndex]) {
+      work.sections[e.sectionIndex].title = { en: String(e.en ?? ''), ar: String(e.ar ?? '') };
+    }
+  }
+  for (const e of patch.sectionItemEdits || []) {
+    const sec = Number.isInteger(e.sectionIndex) ? work.sections[e.sectionIndex] : null;
+    if (sec && Array.isArray(sec.items) && Number.isInteger(e.itemIndex) && sec.items[e.itemIndex]) {
+      sec.items[e.itemIndex] = { en: String(e.en ?? ''), ar: String(e.ar ?? '') };
+    }
+  }
+  for (const e of patch.galleryCaptionEdits || []) {
+    if (Number.isInteger(e.index) && work.gallery[e.index]) {
+      work.gallery[e.index].caption = { en: String(e.en ?? ''), ar: String(e.ar ?? '') };
+    }
+  }
+  if (Array.isArray(patch.reviewNotes) && patch.reviewNotes.length > 0) {
+    work.reviewNotes = patch.reviewNotes;
+  }
+
+  return work;
 }

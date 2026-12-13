@@ -10,6 +10,13 @@ import render from './routes/render.js';
 import { truckTypes } from './config/truckTypes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+if (process.env.GEMINI_API_KEY === 'MY_GEMINI_API_KEY') {
+  delete process.env.GEMINI_API_KEY;
+}
+const envFile = path.resolve(__dirname, '../../.env');
+if (fs.existsSync(envFile) && typeof process.loadEnvFile === 'function') {
+  process.loadEnvFile(envFile);
+}
 const app = express();
 
 app.use(cors());
@@ -19,7 +26,9 @@ app.use('/api/specs', specs);
 app.use('/api/ai', ai);
 app.use('/api/render', render);
 app.get('/api/truck-types', (_req, res) => res.json(truckTypes));
-app.get('/api/health', (_req, res) => res.json({ ok: true, ai: !!process.env.GEMINI_API_KEY }));
+app.get('/api/health', (_req, res) =>
+  res.json({ ok: true, ai: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY') })
+);
 
 // Serve the built React app in production
 const dist = path.resolve(__dirname, '../../client/dist');

@@ -13,5 +13,11 @@
     "seed": "node server/src/seed.js",
     "build": "cd client && ./node_modules/.bin/vite build",
     "start": "node server/src/index.js"
+  },
+  "dependencies": {
+    "jspdf": "^4.2.1",
+    "modern-screenshot": "^4.7.0",
+    "pdfjs-dist": "^6.5.438",
+    "puppeteer-core": "^26.0.0"
   }
 }

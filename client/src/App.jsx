@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
 import Editor from './components/Editor.jsx';
 import Preview from './components/Preview.jsx';
-import GenerateDialog from './components/GenerateDialog.jsx';
+import RewriteDialog from './components/RewriteDialog.jsx';
 
 const blank = () => ({
   title: { en: '', ar: '' },
@@ -26,7 +26,7 @@ export default function App() {
   const [lang, setLang] = useState('both'); // en | ar | both  (controls the PDF + preview)
   const [busy, setBusy] = useState('');
   const [toast, setToast] = useState(null);
-  const [showGen, setShowGen] = useState(false);
+  const [showRewrite, setShowRewrite] = useState(false);
   const fileRef = useRef();
 
   const notify = (text, type = 'ok') => {
@@ -97,13 +97,13 @@ export default function App() {
       notify('PDF imported — review the content, then Save');
     });
 
-  const generate = (prompt, useCurrentAsBase, truckType) =>
-    run('Generating spec with AI…', async () => {
-      const out = await api.generate(prompt, useCurrentAsBase ? spec : undefined, truckType);
-      setSpec({ ...blank(), ...out, truckType: truckType || '' });
+  const rewrite = (instruction) =>
+    run('Rewriting with AI…', async () => {
+      const out = await api.rewrite(spec, instruction);
+      setSpec(out);
       setDirty(true);
-      setShowGen(false);
-      notify('Spec generated — review the highlighted notes, then Save');
+      setShowRewrite(false);
+      notify('Selected parts rewritten — review changes, then Save');
     });
 
   return (
@@ -126,7 +126,7 @@ export default function App() {
         </div>
 
         <div className="actions">
-          <button onClick={() => setShowGen(true)}>✨ AI Auto-Spec</button>
+          <button onClick={() => setShowRewrite(true)}>✨ AI Rewrite</button>
           <select
             value=""
             onChange={(e) => e.target.value && translate(e.target.value)}
@@ -191,13 +191,22 @@ export default function App() {
 
       {busy && <div className="busy">{busy}</div>}
       {toast && <div className={`toast ${toast.type}`}>{toast.text}</div>}
-      {showGen && (
-        <GenerateDialog
-          types={types}
-          currentType={spec.truckType}
-          hasCurrent={!!spec.sections?.length}
-          onClose={() => setShowGen(false)}
-          onGenerate={generate}
+      {showRewrite && (
+        <RewriteDialog
+          hasContent={
+            !!(
+              spec.title?.en ||
+              spec.title?.ar ||
+              spec.model?.en ||
+              spec.model?.ar ||
+              spec.headline?.length ||
+              spec.keySpecs?.length ||
+              spec.sections?.length
+            )
+          }
+          modelName={spec.model?.en || spec.title?.en}
+          onClose={() => setShowRewrite(false)}
+          onRewrite={rewrite}
           busy={!!busy}
         />
       )}

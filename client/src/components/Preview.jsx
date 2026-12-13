@@ -1,15 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
+import { renderHtmlToA4PdfBlob, triggerBlobDownload } from '../pdfExport.js';
+import EmbeddedPdfViewer from './EmbeddedPdfViewer.jsx';
 
 export default function Preview({ spec, lang, onError }) {
-  const [mode, setMode] = useState('html'); // html (live) | pdf (real PDF viewer)
+  const [mode, setMode] = useState('pdf'); // pdf (embedded A4 PDF viewer) | html (A4 live)
   const [html, setHtml] = useState('');
-  const [pdfUrl, setPdfUrl] = useState('');
+  const [pdfBlob, setPdfBlob] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const timer = useRef();
   const seq = useRef(0);
+  const pdfSeq = useRef(0);
+  const builtKeyRef = useRef('');
+  const iframeRef = useRef(null);
 
-  // Live HTML preview (debounced)
+  const specKey = () => JSON.stringify({ spec, lang });
+
+  // Live A4 HTML preview (debounced)
   useEffect(() => {
     if (mode !== 'html') return;
     clearTimeout(timer.current);
@@ -19,67 +27,111 @@ export default function Preview({ spec, lang, onError }) {
         .html(spec, lang)
         .then((h) => my === seq.current && setHtml(h))
         .catch((e) => onError(e.message));
-    }, 500);
+    }, 400);
     return () => clearTimeout(timer.current);
   }, [spec, lang, mode]);
 
+  const fileName = () => `${(spec.model?.en || 'spec').replace(/[^\w.-]+/g, '_')}_${lang}.pdf`;
+
   const buildPdf = async () => {
+    const my = ++pdfSeq.current;
+    const key = specKey();
     setLoading(true);
     try {
-      const blob = await api.pdf(spec, lang);
-      setPdfUrl((old) => {
-        if (old) URL.revokeObjectURL(old);
-        return URL.createObjectURL(blob);
-      });
+      let blob;
+      try {
+        blob = await api.pdf(spec, lang);
+      } catch {
+        const latestHtml = await api.html(spec, lang);
+        blob = await renderHtmlToA4PdfBlob(latestHtml);
+      }
+      if (my === pdfSeq.current) {
+        builtKeyRef.current = key;
+        setPdfBlob(blob);
+      }
+      return blob;
     } catch (e) {
-      onError(e.message);
+      if (my === pdfSeq.current) onError(e.message);
+      return null;
     } finally {
-      setLoading(false);
+      if (my === pdfSeq.current) setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (mode === 'pdf') buildPdf();
-  }, [mode, lang]);
+    if (mode !== 'pdf') return;
+    const t = setTimeout(() => buildPdf(), 500);
+    return () => clearTimeout(t);
+  }, [mode, lang, spec]);
 
-  const download = () => {
-    if (!pdfUrl) return;
-    const a = document.createElement('a');
-    a.href = pdfUrl;
-    a.download = `${spec.model?.en || 'spec'}_${lang}.pdf`;
-    a.click();
+  const download = async () => {
+    setSaving(true);
+    try {
+      const key = specKey();
+      const blob = pdfBlob && builtKeyRef.current === key ? pdfBlob : await buildPdf();
+      if (blob) triggerBlobDownload(blob, fileName());
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveA4Pdf = async () => {
+    setSaving(true);
+    try {
+      const key = specKey();
+      let blob;
+      try {
+        blob = await api.pdf(spec, lang);
+      } catch {
+        const latestHtml = html || (await api.html(spec, lang));
+        blob = await renderHtmlToA4PdfBlob(latestHtml, iframeRef.current);
+      }
+      builtKeyRef.current = key;
+      setPdfBlob(blob);
+      triggerBlobDownload(blob, fileName());
+    } catch (e) {
+      onError(e.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <div className="pv">
       <div className="pv-bar">
         <div className="seg">
-          <button className={mode === 'html' ? 'on' : ''} onClick={() => setMode('html')}>
-            Live preview
-          </button>
           <button className={mode === 'pdf' ? 'on' : ''} onClick={() => setMode('pdf')}>
             PDF viewer (A4)
           </button>
+          <button className={mode === 'html' ? 'on' : ''} onClick={() => setMode('html')}>
+            Live preview (A4)
+          </button>
         </div>
-        {mode === 'pdf' && (
+        {mode === 'html' ? (
           <div className="actions">
-            <button onClick={buildPdf} disabled={loading}>
+            <button className="primary" onClick={saveA4Pdf} disabled={!html || saving}>
+              {saving ? 'Generating PDF…' : '⬇ Save A4 PDF'}
+            </button>
+          </div>
+        ) : (
+          <div className="actions">
+            <button onClick={buildPdf} disabled={loading || saving}>
               {loading ? 'Rendering…' : '↻ Refresh'}
             </button>
-            <button className="primary" onClick={download} disabled={!pdfUrl}>
-              ⬇ Download PDF
+            <button className="primary" onClick={download} disabled={saving}>
+              {saving ? 'Preparing PDF…' : '⬇ Download PDF'}
             </button>
           </div>
         )}
       </div>
       {mode === 'html' ? (
-        <iframe title="preview" className="pv-frame" srcDoc={html} />
-      ) : pdfUrl ? (
-        <iframe title="pdf" className="pv-frame" src={pdfUrl} />
+        <iframe ref={iframeRef} title="preview" className="pv-frame" srcDoc={html} />
+      ) : pdfBlob ? (
+        <EmbeddedPdfViewer pdfBlob={pdfBlob} updating={loading} onError={onError} />
       ) : (
-        <div className="pv-empty">{loading ? 'Rendering PDF…' : 'No PDF yet'}</div>
+        <div className="pv-empty">{loading ? 'Rendering embedded A4 PDF…' : 'No PDF yet'}</div>
       )}
-      <small className="pv-note">Live preview approximates A4 page breaks; the PDF viewer shows the exact printed result.</small>
+      <small className="pv-note">Embedded A4 PDF (210 × 297 mm). Click Download PDF to save a copy.</small>
     </div>
   );
 }

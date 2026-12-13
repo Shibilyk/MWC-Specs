@@ -15,7 +15,7 @@ const BAR = 12; // top / bottom bar height in mm
 const langOf = (l) => (['en', 'ar', 'both'].includes(l) ? l : 'both');
 
 // Height (mm) of the contact band drawn above the bottom bar on the LAST page
-export const bandHeight = (lang) => (lang === 'both' ? 29 : 16);
+export const bandHeight = (lang) => (lang === 'both' ? 30 : 17);
 
 function logoHtml() {
   const file = path.join(ASSETS, company.logoFile);
@@ -33,11 +33,11 @@ const wedgeSvg = (h, topX, bottomX) =>
 const barSvg = wedgeSvg(BAR, 93.6, 125);
 
 export function headerTemplate() {
-  return `<div style="width:100%;height:14mm;margin:0;padding:0;display:flex;align-items:flex-start;-webkit-print-color-adjust:exact;print-color-adjust:exact;"><div style="position:relative;width:100%;height:${BAR}mm;">${barSvg}</div></div>`;
+  return `<style>#header,#footer{padding:0!important;margin:0!important}</style><div style="width:100%;height:15mm;margin:0;padding:0;display:flex;align-items:flex-start;-webkit-print-color-adjust:exact;print-color-adjust:exact;"><div style="position:relative;width:100%;height:${BAR}mm;">${barSvg}</div></div>`;
 }
 
 export function footerTemplate() {
-  return `<div style="width:100%;height:${BAR}mm;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;"><div style="position:relative;width:100%;height:${BAR}mm;">${barSvg}<div style="position:absolute;top:0;right:${M};height:100%;display:flex;align-items:center;color:#fff;font:600 8px Arial,sans-serif;"><span class="pageNumber"></span></div></div></div>`;
+  return `<style>#header,#footer{padding:0!important;margin:0!important}</style><div style="width:100%;height:14mm;margin:0;padding:0;display:flex;align-items:flex-end;-webkit-print-color-adjust:exact;print-color-adjust:exact;"><div style="position:relative;width:100%;height:${BAR}mm;">${barSvg}<div style="position:absolute;top:0;right:${M};height:100%;display:flex;align-items:center;color:#fff;font:400 8.9pt Arial,sans-serif;"><span class="pageNumber"></span></div></div></div>`;
 }
 
 /* ---------- content blocks ---------- */
@@ -142,73 +142,78 @@ const bandInner = (lang) =>
 
 /* ---------- styles ---------- */
 const FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Cairo:wght@400;600;700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet"/>`;
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Lato:wght@400;700;900&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet"/>`;
 
 const CSS = `
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:#fff}
-body{font-family:'Open Sans','Segoe UI',Arial,sans-serif;font-size:9.4pt;color:#222;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.ar{direction:rtl;text-align:right;font-family:'Cairo','Noto Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif}
+body{font-family:'Lato','Open Sans','Segoe UI',Arial,sans-serif;font-size:11pt;font-weight:400;color:#1f1f1f;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ar{direction:rtl;text-align:right;font-family:'Tajawal','Cairo','Noto Sans Arabic',Tahoma,Arial,sans-serif}
 .en{direction:ltr;text-align:left}
 
 /* cover */
 .cover{position:relative;width:210mm;height:297mm;overflow:hidden;background:#fff;page-break-after:always;break-after:page}
 .bar{position:absolute;left:0;right:0;height:${BAR}mm}
 .bar.top{top:0}.bar.bottom{bottom:0}
-.bar .pn{position:absolute;right:${M};top:0;height:100%;display:flex;align-items:center;color:#fff;font:600 8px Arial,sans-serif}
+.bar .pn{position:absolute;right:${M};top:0;height:100%;display:flex;align-items:center;color:#fff;font:400 8.9pt 'Lato',Arial,sans-serif}
 .logo{display:block;margin:14mm auto 0;height:46mm;object-fit:contain}
 .logo-text{text-align:center;margin:14mm auto 0;height:46mm;display:flex;flex-direction:column;justify-content:center}
-.lt-ar{font:700 24pt 'Cairo',Arial,sans-serif;color:${red}}
+.lt-ar{font:700 24pt 'Tajawal',Arial,sans-serif;color:${red}}
 .lt-en{font:700 17pt 'Barlow Semi Condensed',Arial,sans-serif;color:${blue}}
-.hd{margin:8mm ${M} 0;font-family:'Barlow Semi Condensed','DIN Alternate','Arial Narrow',Arial,sans-serif;min-height:47mm}
+.hd{margin:7mm 8.5mm 0;font-family:'Barlow Semi Condensed','DIN Alternate','Arial Narrow',Arial,sans-serif;min-height:50mm;position:relative}
 .hd.both{display:grid;grid-template-columns:1fr 1fr;align-items:start}
-.hd.both .hc.ar{border-left:.3mm solid ${divider};padding-left:6mm;min-height:47mm}
-.hd.both .hc.en{padding-right:6mm;padding-top:8mm}
-.hc .ttl{font-size:21pt;font-weight:600;color:${blue};line-height:1.25;letter-spacing:.5mm;margin-bottom:1.5mm}
-.hc .ln{font-size:14.5pt;font-weight:700;color:${red};line-height:1.45;letter-spacing:.45mm}
-.hc.ar .ttl,.hc.ar .ln{font-family:'Cairo','Noto Sans Arabic',Arial,sans-serif;letter-spacing:0}
-.hc.ar .ttl{font-weight:400;font-size:17pt}
-.hc.ar .ln{font-size:15pt}
+.hd.both::after{content:'';position:absolute;left:50%;top:10mm;bottom:1.5mm;width:.3mm;background:${divider}}
+.hd.both .hc.ar{padding-left:4.5mm;display:flex;flex-direction:column;align-items:flex-end}
+.hd.both .hc.en{padding-right:4.5mm;padding-top:10mm}
+.hc .ttl{font-size:23pt;font-weight:700;color:${blue};line-height:1.18;letter-spacing:.15mm;margin-bottom:1.5mm}
+.hc .ln{font-size:18.8pt;font-weight:700;color:${red};line-height:1.38;letter-spacing:.1mm}
+.hc.ar .ttl,.hc.ar .ln{font-family:'Tajawal','Cairo','Noto Sans Arabic',Arial,sans-serif;letter-spacing:0;width:100%}
+.hc.ar .ttl{font-weight:800;font-size:19.4pt;line-height:1.3;margin-bottom:1.5mm;width:max-content;max-width:118mm}
+.hd.one .hc.ar .ttl{max-width:100%}
+.hc.ar .ln{font-weight:700;font-size:17.6pt;line-height:1.5}
 .cphoto{position:absolute;left:0;right:0;top:144mm;bottom:${BAR}mm;background:#fff}
 .cphoto img{width:100%;height:100%;object-fit:cover;object-position:center bottom;display:block}
 .cphoto .fade{position:absolute;left:0;right:0;top:0;height:34mm;background:linear-gradient(#fff,rgba(255,255,255,0))}
-.strip{position:absolute;background:${blue};color:#fff;font-size:5.4pt;line-height:1.35;padding:1.4mm 1.2mm;writing-mode:vertical-rl;transform:rotate(180deg);height:72mm}
-.strip.ar-s{left:2.5mm;font-family:'Cairo',Arial,sans-serif}
+.strip{position:absolute;background:${blue};color:#fff;font-family:'Lato',Arial,sans-serif;font-size:5pt;font-weight:400;line-height:1.3;padding:1.3mm 1.1mm;writing-mode:vertical-rl;transform:rotate(180deg);height:72mm}
+.strip.ar-s{left:2.5mm;font-family:'Tajawal','Cairo',Arial,sans-serif;font-size:5.3pt;font-weight:500}
 .strip.en-s{right:2.5mm}
 
 /* body */
 .wrap{padding:0 ${M}}
-.sec{margin-bottom:6mm}
-.sh{display:flex;justify-content:space-between;align-items:center;background:${red};color:#fff;font-weight:700;font-size:9.6pt;letter-spacing:.5mm;padding:1.6mm 3.5mm;margin-bottom:2mm;break-after:avoid;page-break-after:avoid}
-.sh .ar{font-size:11pt;letter-spacing:0}
+.sec{margin-bottom:5.5mm}
+.sh{display:flex;justify-content:space-between;align-items:center;background:${red};color:#fff;font-family:'Lato',Arial,sans-serif;font-weight:900;font-size:12pt;letter-spacing:.25mm;padding:1.4mm 3.5mm;margin-bottom:2.5mm;break-after:avoid;page-break-after:avoid}
+.sh .ar{font-family:'Tajawal','Cairo',Arial,sans-serif;font-weight:700;font-size:12.3pt;letter-spacing:0}
 .sh.sh-ar{justify-content:flex-start}
 .row{display:grid;grid-template-columns:1fr 1fr;break-inside:avoid;page-break-inside:avoid}
 .row.one{grid-template-columns:1fr}
-.c{position:relative;padding:1.1mm 4mm;line-height:1.55}
-.c.en{padding-left:8mm}
-.c.en::before{content:'-';position:absolute;left:3mm}
-.c.ar{padding-right:8mm}
-.c.ar::before{content:'\\2022';position:absolute;right:3mm}
+.c{position:relative;padding:.95mm 3.5mm;line-height:1.5}
+.c.en{padding-left:7mm}
+.c.en::before{content:'-';position:absolute;left:2.5mm}
+.c.ar{padding-right:7.5mm;font-size:11.4pt;font-weight:400;line-height:1.54}
+.c.ar::before{content:'\\2022';position:absolute;right:2.5mm}
 .row:not(.one) .c.ar{border-left:.3mm solid ${divider}}
-.kt{width:100%;border-collapse:collapse}
+.kt{width:100%;border-collapse:collapse;font-size:10.5pt}
 .kt td{padding:1.3mm 3mm;border-bottom:.2mm solid #d5dbe4;vertical-align:top;line-height:1.45}
 .kt tr:nth-child(odd) td{background:#f3f6fa}
 .kt .k{font-weight:700;color:${blue};width:25%}
 .kt .v{width:25%}
+.kt .ar{font-size:11pt;font-weight:400}
+.kt .k.ar{font-weight:700}
 .kt tr{break-inside:avoid}
 .gal{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
 .gal figure{break-inside:avoid;border:.2mm solid #cfd6e0}
 .gal img{display:block;width:100%;max-height:75mm;object-fit:contain;background:#fff}
-.cap{display:flex;justify-content:space-between;gap:3mm;padding:1.2mm 2mm;font-size:8.5pt;background:#f3f6fa}
+.cap{display:flex;justify-content:space-between;gap:3mm;padding:1.2mm 2mm;font-size:9pt;background:#f3f6fa}
 .cap.en{justify-content:flex-start}.cap.ar{justify-content:flex-end}
 
 /* contact band */
 .bcards{display:grid;grid-template-columns:repeat(3,1fr);gap:5mm;direction:ltr}
-.bcard{font-size:7.2pt;line-height:1.45;color:#fff}
-.bcard .bl+.bl{margin-top:1mm;padding-top:1mm;border-top:.2mm solid rgba(255,255,255,.35)}
-.bcard b{font-size:7.8pt}
+.bcard{font-size:6.5pt;line-height:1.38;color:#fff}
+.bcard .bl.ar{font-size:6.2pt;font-weight:500}
+.bcard .bl+.bl{margin-top:.8mm;padding-top:.8mm;border-top:.2mm solid rgba(255,255,255,.35)}
+.bcard b{font-size:7pt;font-weight:700}
 .bcard bdi{white-space:nowrap}
-.web{display:flex;justify-content:center;gap:12mm;font-weight:700;font-size:10.5pt;color:#fff;margin-top:2mm;direction:ltr}
+.web{display:flex;justify-content:center;gap:14mm;font-family:'Lato',Arial,sans-serif;font-weight:900;font-size:11pt;color:#fff;margin-top:1.5mm;direction:ltr}
 `;
 
 const PAGE_FULL = '@page{size:A4;margin:0}html,body{width:210mm}';
@@ -226,8 +231,8 @@ export function renderCoverHtml(spec, lang) {
 export function renderBodyHtml(spec, lang) {
   lang = langOf(lang);
   const space = bandHeight(lang) + 3; // keep the last page's bottom free for the contact band
-  return `<!doctype html><html lang="${lang === 'ar' ? 'ar' : 'en'}"><head><meta charset="utf-8"/>${FONTS}<style>${CSS}</style></head><body>
-<div style="height:268mm;page-break-after:always;break-after:page"></div>
+  return `<!doctype html><html lang="${lang === 'ar' ? 'ar' : 'en'}"><head><meta charset="utf-8"/>${FONTS}<style>${CSS}@page{size:A4;margin:15mm 0 14mm 0}</style></head><body>
+<div style="height:260mm;page-break-after:always;break-after:page"></div>
 <div class="wrap">${contentHtml(spec, lang)}<div style="height:${space}mm;break-inside:avoid;page-break-inside:avoid"></div></div></body></html>`;
 }
 
@@ -241,8 +246,8 @@ export function renderOverlayHtml(spec, lang) {
   return `<!doctype html><html><head><meta charset="utf-8"/>${FONTS}<style>${CSS}${PAGE_FULL}
 html,body{background:transparent}
 .ov{position:relative;width:210mm;height:297mm;overflow:hidden}
-.band{position:absolute;left:0;right:0;bottom:${BAR}mm;height:${H}mm;padding:3mm ${M} 0}
-.rev{position:absolute;left:${M};bottom:0;height:${BAR}mm;display:flex;align-items:center;color:#fff;font:600 8px/1.15 Arial,sans-serif}
+.band{position:absolute;left:0;right:0;bottom:${BAR}mm;height:${H}mm;padding:2mm ${M} 0}
+.rev{position:absolute;left:${M};bottom:0;height:${BAR}mm;display:flex;align-items:center;color:#fff;font:600 5.6pt/1.15 'Lato',Arial,sans-serif}
 </style></head><body><div class="ov">
 <div class="band">${wedgeSvg(H, topX, 93.6)}<div style="position:relative">${bandInner(lang)}</div></div>
 <div class="rev">${rev}<br/>${year}</div>
@@ -250,22 +255,213 @@ ${stripsHtml(lang, BAR + H + 1.5)}
 </div></body></html>`;
 }
 
-// Single scrollable page for the live preview in the editor (approximation of the PDF)
+// True A4 (210mm x 297mm) paginated preview & browser print layout
 export function renderSpecHtml(spec, lang = 'both') {
   lang = langOf(lang);
   const H = bandHeight(lang);
   const topX = +(93.6 - (31.4 / BAR) * H).toFixed(2);
-  const bar = `<div style="position:relative;height:${BAR}mm">${barSvg}</div>`;
+  const rev = esc(spec.revision || 'R.1');
+  const year = esc(spec.year || new Date().getFullYear());
+  const topBar = `<div class="bar top">${barSvg}</div>`;
+  const bottomBarTpl = `<div class="bar bottom">${barSvg}<span class="pn">__PN__</span></div>`;
+  const lastFooterExtras = `<div class="band">${wedgeSvg(H, topX, 93.6)}<div style="position:relative">${bandInner(lang)}</div></div><div class="rev">${rev}<br/>${year}</div>${stripsHtml(lang, BAR + H + 1.5)}`;
+
   return `<!doctype html><html lang="${lang === 'ar' ? 'ar' : 'en'}"><head><meta charset="utf-8"/>${FONTS}<style>${CSS}
-body{background:#cfd4dc;padding:10px 0}
-.page-sheet{width:210mm;margin:0 auto;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.25)}
-.cover{page-break-after:avoid}
-.pv-band{position:relative;margin-top:6mm;height:${H}mm;padding:3mm ${M} 0}
-</style></head><body><div class="page-sheet">
-${coverInner(spec, lang)}
-${bar}
-<div class="wrap" style="padding-top:2mm">${contentHtml(spec, lang)}</div>
-<div class="pv-band">${wedgeSvg(H, topX, 93.6)}<div style="position:relative">${bandInner(lang)}</div></div>
-${bar}
-</div></body></html>`;
+@page{size:A4;margin:0}
+body{background:#cfd4dc;padding:8px 0}
+#pages{width:210mm;margin:0 auto}
+.cover,.a4-page{position:relative;width:210mm;height:297mm;margin:0 auto 14px;background:#fff;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.25);page-break-after:always;break-after:page}
+.a4-page:last-child{page-break-after:auto;break-after:auto;margin-bottom:0}
+.a4-body{position:absolute;left:0;right:0;top:15mm;bottom:15mm;padding:0 ${M}}
+.a4-last .a4-body{bottom:${BAR + H + 3}mm}
+.band{position:absolute;left:0;right:0;bottom:${BAR}mm;height:${H}mm;padding:2mm ${M} 0}
+.rev{position:absolute;left:${M};bottom:0;height:${BAR}mm;display:flex;align-items:center;color:#fff;font:600 5.6pt/1.15 'Lato',Arial,sans-serif;z-index:2}
+.a4-stage,.a4-measure{position:absolute;left:-99999px;top:0;width:210mm;padding:0 ${M};visibility:hidden;pointer-events:none}
+@media print{
+  html,body{width:210mm;background:#fff !important;padding:0 !important;margin:0 !important}
+  #pages{zoom:1 !important;margin:0 !important}
+  .cover,.a4-page{margin:0 !important;box-shadow:none !important}
+}
+</style></head><body>
+<div id="pages">${coverInner(spec, lang)}</div>
+<div id="stage" class="a4-stage">${contentHtml(spec, lang)}</div>
+<div id="measure" class="a4-measure"></div>
+<script>
+(function(){
+  const BAR_H = ${BAR};
+  const BAND_H = ${H};
+  const TOP_BAR = ${JSON.stringify(topBar)};
+  const BOT_TPL = ${JSON.stringify(bottomBarTpl)};
+  const LAST_EXTRAS = ${JSON.stringify(lastFooterExtras)};
+
+  function fitPages() {
+    const root = document.getElementById('pages');
+    if (!root) return;
+    const avail = Math.max(240, window.innerWidth - 24);
+    const pageEl = root.querySelector('.cover, .a4-page');
+    if (!pageEl) return;
+    root.style.zoom = '1';
+    const pageW = pageEl.getBoundingClientRect().width || 794;
+    root.style.zoom = avail < pageW ? (avail / pageW).toFixed(4) : '1';
+  }
+
+  function splitParts(sec) {
+    const sh = sec.querySelector(':scope > .sh');
+    const kt = sec.querySelector(':scope > table.kt');
+    if (kt) {
+      const rows = Array.from(kt.querySelectorAll('tr')).map(r => [r]);
+      return { sh, kind: 'kt', groups: rows };
+    }
+    const rowsEl = sec.querySelector(':scope > .rows');
+    if (rowsEl) {
+      const rows = Array.from(rowsEl.querySelectorAll(':scope > .row')).map(r => [r]);
+      return { sh, kind: 'rows', groups: rows };
+    }
+    const gal = sec.querySelector(':scope > .gal');
+    if (gal) {
+      const figs = Array.from(gal.querySelectorAll(':scope > figure'));
+      const groups = [];
+      for (let i = 0; i < figs.length; i += 2) groups.push(figs.slice(i, i + 2));
+      return { sh, kind: 'gal', groups };
+    }
+    return null;
+  }
+
+  function makeShell(sh, kind) {
+    const sec = document.createElement('section');
+    sec.className = 'sec';
+    if (sh) sec.appendChild(sh.cloneNode(true));
+    const box = document.createElement(kind === 'kt' ? 'table' : 'div');
+    box.className = kind;
+    sec.appendChild(box);
+    return { sec, box };
+  }
+
+  async function paginate() {
+    if (document.fonts && document.fonts.ready) {
+      try { await document.fonts.ready; } catch {}
+    }
+    const imgs = Array.from(document.querySelectorAll('img'));
+    await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(r => { img.onload = r; img.onerror = r; })));
+
+    const ruler = document.createElement('div');
+    ruler.style.cssText = 'position:absolute;left:-99999px;height:100mm;width:1mm;visibility:hidden';
+    document.body.appendChild(ruler);
+    const pxPerMm = ruler.getBoundingClientRect().height / 100 || 3.7795;
+    ruler.remove();
+
+    const fullH = (297 - 15 - 15) * pxPerMm;
+    const lastH = (297 - 15 - (BAR_H + BAND_H + 3)) * pxPerMm;
+
+    const stage = document.getElementById('stage');
+    const measure = document.getElementById('measure');
+    const sections = Array.from(stage.querySelectorAll(':scope > .sec'));
+
+    const pages = [];
+    let cur = [];
+
+    const resetMeasure = (nodes) => {
+      measure.innerHTML = '';
+      nodes.forEach(n => measure.appendChild(n));
+    };
+
+    const flushPage = () => {
+      pages.push(cur);
+      cur = [];
+      measure.innerHTML = '';
+    };
+
+    for (const sec of sections) {
+      measure.appendChild(sec);
+      if (measure.getBoundingClientRect().height <= fullH) {
+        cur.push(sec);
+        continue;
+      }
+      sec.remove();
+
+      const info = splitParts(sec);
+      if (!info || info.groups.length === 0) {
+        if (cur.length > 0) flushPage();
+        measure.appendChild(sec);
+        cur.push(sec);
+        continue;
+      }
+
+      let shell = makeShell(info.sh, info.kind);
+      let countOnShell = 0;
+
+      for (const grp of info.groups) {
+        if (countOnShell === 0) measure.appendChild(shell.sec);
+        grp.forEach(node => shell.box.appendChild(node));
+
+        if (measure.getBoundingClientRect().height <= fullH || (cur.length === 0 && countOnShell === 0)) {
+          countOnShell++;
+          continue;
+        }
+
+        // Remove grp that overflowed
+        grp.forEach(node => node.remove());
+        if (countOnShell > 0) {
+          cur.push(shell.sec);
+        } else {
+          shell.sec.remove();
+        }
+        flushPage();
+
+        shell = makeShell(info.sh, info.kind);
+        measure.appendChild(shell.sec);
+        grp.forEach(node => shell.box.appendChild(node));
+        countOnShell = 1;
+      }
+
+      if (countOnShell > 0) {
+        cur.push(shell.sec);
+      }
+    }
+
+    if (cur.length > 0 || pages.length === 0) {
+      pages.push(cur);
+    }
+
+    // Ensure the last page leaves room for the contact band above the bottom bar
+    const lastIdx = pages.length - 1;
+    resetMeasure(pages[lastIdx]);
+    if (measure.getBoundingClientRect().height > lastH) {
+      if (pages[lastIdx].length > 1) {
+        const moved = pages[lastIdx].pop();
+        resetMeasure([moved]);
+        if (measure.getBoundingClientRect().height <= lastH) {
+          pages.push([moved]);
+        } else {
+          pages[lastIdx].push(moved);
+          pages.push([]);
+        }
+      } else {
+        pages.push([]);
+      }
+    }
+
+    const root = document.getElementById('pages');
+    pages.forEach((secs, idx) => {
+      const isLast = idx === pages.length - 1;
+      const page = document.createElement('div');
+      page.className = 'a4-page' + (isLast ? ' a4-last' : '');
+      page.innerHTML = TOP_BAR + '<div class="a4-body"></div>' + (isLast ? LAST_EXTRAS : '') + BOT_TPL.replace('__PN__', String(idx + 2));
+      const body = page.querySelector('.a4-body');
+      secs.forEach(s => body.appendChild(s));
+      root.appendChild(page);
+    });
+
+    stage.remove();
+    measure.remove();
+    fitPages();
+    window.__fitPages = fitPages;
+    document.documentElement.dataset.a4Ready = '1';
+  }
+
+  window.addEventListener('resize', fitPages);
+  paginate();
+})();
+</script>
+</body></html>`;
 }

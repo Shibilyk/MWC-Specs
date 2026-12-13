@@ -26,6 +26,7 @@ export const api = {
 
   truckTypes: () => fetch('/api/truck-types').then(json),
   generate: (prompt, base, truckType) => post('/api/ai/generate', { prompt, base, truckType }).then(json),
+  rewrite: (spec, instruction) => post('/api/ai/rewrite', { spec, instruction }).then(json),
   translate: (spec, mode) => post('/api/ai/translate', { spec, mode }).then(json),
   importPdf: (file) => {
     const fd = new FormData();

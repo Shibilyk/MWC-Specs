@@ -1,0 +1,8 @@
+{
+  "name": "MWC Spec Studio",
+  "description": "Metal Work Co. — AI-powered bilingual English/Arabic technical specification sheet studio",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
