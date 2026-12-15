@@ -3,7 +3,14 @@ import multer from 'multer';
 import { generateSpec, translateSpec, importPdf, rewriteSpec } from '../services/ai.js';
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
+
+const uploadPdf = (req, res, next) =>
+  upload.single('file')(req, res, (err) => {
+    if (!err) return next();
+    const msg = err.code === 'LIMIT_FILE_SIZE' ? 'PDF is larger than 20 MB. Please compress or split it.' : err.message;
+    return res.status(400).json({ error: msg || 'Upload failed.' });
+  });
 
 const wrap = (fn) => (req, res) =>
   fn(req, res).catch((err) => {
@@ -63,10 +70,16 @@ router.post(
 // PDF reader: upload an existing spec PDF -> editable structured spec
 router.post(
   '/import-pdf',
-  upload.single('file'),
+  uploadPdf,
   wrap(async (req, res) => {
     if (!req.file) return res.status(400).json({ error: 'Attach a PDF file.' });
-    if (req.file.mimetype !== 'application/pdf') return res.status(400).json({ error: 'Only PDF files are supported.' });
+    const mime = (req.file.mimetype || '').toLowerCase();
+    const isPdfMime = mime === 'application/pdf' || mime === 'application/x-pdf' || mime === 'application/octet-stream' || !mime;
+    const isPdfExt = (req.file.originalname || '').toLowerCase().endsWith('.pdf');
+    const hasMagic = req.file.buffer?.subarray(0, 5).toString('ascii') === '%PDF-';
+    if (!hasMagic && !(isPdfMime && isPdfExt)) {
+      return res.status(400).json({ error: 'Only valid PDF files are supported.' });
+    }
     res.json(await importPdf(req.file.buffer));
   })
 );

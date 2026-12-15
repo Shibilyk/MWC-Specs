@@ -1,7 +1,8 @@
-import { GoogleGenAI, Type } from '@google/genai';
-import { getTruckType } from '../config/truckTypes.js';
+import { GoogleGenAI, Type, ThinkingLevel } from '@google/genai';
+import { getTruckType, truckTypes } from '../config/truckTypes.js';
 
 const MODEL = process.env.AI_MODEL || 'gemini-4-hydrogen';
+const FAST_MODEL = process.env.AI_FAST_MODEL || 'gemini-3.5-flash-lite';
 let ai;
 const getClient = () => {
   const key = process.env.GEMINI_API_KEY?.trim();
@@ -117,17 +118,47 @@ const slim = (spec) => ({
   gallery: (spec.gallery || []).map((g) => ({ caption: g.caption }))
 });
 
-async function callStructured({ systemInstruction, contents, schema = SPEC_SCHEMA }) {
-  const res = await getClient().models.generateContent({
-    model: MODEL,
-    contents,
-    config: {
-      systemInstruction,
-      responseMimeType: 'application/json',
-      responseSchema: schema,
-      maxOutputTokens: 16000
+async function callStructured({
+  systemInstruction,
+  contents,
+  schema = SPEC_SCHEMA,
+  model = MODEL,
+  thinkingLevel = ThinkingLevel.LOW
+}) {
+  const client = getClient();
+  const isRetryable = (err) => {
+    const s = err?.status;
+    const m = err?.message || '';
+    return s === 503 || s === 429 || m.includes('UNAVAILABLE') || m.includes('high demand');
+  };
+
+  const runAttempt = (m, tLevel) =>
+    client.models.generateContent({
+      model: m,
+      contents,
+      config: {
+        systemInstruction,
+        responseMimeType: 'application/json',
+        responseSchema: schema,
+        thinkingConfig: { thinkingLevel: tLevel }
+      }
+    });
+
+  let res;
+  try {
+    res = await runAttempt(model, thinkingLevel);
+  } catch (err) {
+    if (!isRetryable(err)) throw err;
+    await new Promise((r) => setTimeout(r, 1200));
+    const fallbackModel = model === FAST_MODEL ? MODEL : FAST_MODEL;
+    const fallbackThinking = fallbackModel === FAST_MODEL ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW;
+    try {
+      res = await runAttempt(model, thinkingLevel);
+    } catch (err2) {
+      if (!isRetryable(err2)) throw err2;
+      res = await runAttempt(fallbackModel, fallbackThinking);
     }
-  });
+  }
 
   if (!res.text) {
     throw new Error('The AI did not return a structured result. Please try again.');
@@ -175,15 +206,49 @@ Where both are present, copy them unchanged. If a model name has no Arabic yet, 
 (e.g. MWC-RLC22 -> ام دبليو سي - ار ال سي 22). Do not add or remove items. Leave reviewNotes empty unless you notice a
 real mismatch between the two languages.`;
 
+const TRUCK_TYPE_KEYS = truckTypes.map((t) => `${t.key} (${t.name.en})`).join(', ');
+
+const IMPORT_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    truckType: { type: Type.STRING },
+    title: bi,
+    model: bi,
+    revision: { type: Type.STRING },
+    year: { type: Type.INTEGER },
+    headline: biList,
+    keySpecs: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: { label: bi, value: bi },
+        required: ['label', 'value']
+      }
+    },
+    sections: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: { title: bi, items: biList },
+        required: ['title', 'items']
+      }
+    },
+    reviewNotes: { type: Type.ARRAY, items: { type: Type.STRING } }
+  },
+  required: ['title', 'model', 'headline', 'keySpecs', 'sections']
+};
+
 const IMPORT_SYSTEM = `${HOUSE_STYLE}
-TASK: Read the attached spec-sheet PDF (it may be English, Arabic or bilingual; look at the page images, not only text,
-because Arabic text extraction is often scrambled). Reproduce its content faithfully as structured data:
-- Keep the original wording; do NOT paraphrase or "improve".
-- Pair each English bullet with its Arabic counterpart so item i matches item i. If a language is missing, leave that
-  string empty ("").
-- Put cover lines in "headline" (without the "MODEL :" line, which goes in "model"), measurable data in "keySpecs"
-  (extract from the text; do not invent), and everything else in "sections" with the original section titles.
-- Do not include contact/branch details or the "subject to change" disclaimer — they are added automatically.`;
+TASK: Read the attached specification-sheet PDF (it may be English, Arabic, or bilingual; visually inspect every page,
+because extracted PDF Arabic text can be scrambled). Reproduce its content faithfully and completely as structured data:
+- Keep the original wording and include EVERY section and EVERY bullet point from all pages — do NOT summarize, merge, or skip items.
+- Preserve the exact visual top-to-bottom order of sections on each page (from page 1 through the last page).
+- Pair each English bullet with its Arabic counterpart so item i in "en" matches item i in "ar". If one language is missing in the PDF for any field, translate it faithfully into the missing language and note that in "reviewNotes".
+- Cover lines: put the product title in "title", the model code (without the "MODEL :" / "طراز :" prefix) in "model", and the remaining cover bullet lines in "headline".
+- Technical data table ("keySpecs"): ONLY populate "keySpecs" if the PDF explicitly contains a Technical Data / Specifications table. If the PDF only has bulleted feature sections and no key-value table, return "keySpecs": [] — do NOT invent or duplicate bullet items into "keySpecs".
+- Set "truckType" to the best matching key from: ${TRUCK_TYPE_KEYS}, or "" if none fits.
+- Set "revision" (e.g. "R.1") and "year" (e.g. 2026) if visible in the footer.
+- Do NOT include contact/branch details, page numbers, or the "subject to change" disclaimer — they are added automatically.`;
 
 /* ---------- public API ---------- */
 export async function generateSpec({ prompt, base, truckType }) {
@@ -242,8 +307,22 @@ export async function translateSpec(spec, mode = 'fill') {
 }
 
 export async function importPdf(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
+    const err = new Error('The uploaded file is not a valid PDF.');
+    err.status = 400;
+    throw err;
+  }
+  if (buffer.length > 20 * 1024 * 1024) {
+    const err = new Error('PDF is larger than 20 MB. Please compress or split it before importing.');
+    err.status = 400;
+    throw err;
+  }
+
   let spec = await callStructured({
     systemInstruction: IMPORT_SYSTEM,
+    schema: IMPORT_SCHEMA,
+    model: FAST_MODEL,
+    thinkingLevel: ThinkingLevel.MINIMAL,
     contents: [
       {
         inlineData: {
@@ -251,10 +330,13 @@ export async function importPdf(buffer) {
           data: buffer.toString('base64')
         }
       },
-      'Extract this specification sheet into structured data.'
+      'Extract every section and bullet from this specification sheet PDF accurately.'
     ]
   });
+
   normalize(spec);
+  if (spec.truckType && !getTruckType(spec.truckType)) spec.truckType = '';
+  spec.gallery = (spec.gallery || []).filter((g) => g && g.src);
   if (hasEmpty(spec)) spec = await translateSpec(spec, 'fill');
   return spec;
 }

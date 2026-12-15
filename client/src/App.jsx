@@ -88,14 +88,19 @@ export default function App() {
       notify(mode === 'fill' ? 'Missing translations filled' : 'Translation complete');
     });
 
-  const importPdf = (file) =>
-    file &&
-    run('Reading PDF with AI…', async () => {
+  const importPdf = (file) => {
+    if (!file) return;
+    if (file.size > 20 * 1024 * 1024) {
+      notify('PDF is larger than 20 MB. Please compress or split it.', 'err');
+      return;
+    }
+    return run('Reading PDF with AI…', async () => {
       const out = await api.importPdf(file);
       setSpec({ ...blank(), ...out });
       setDirty(true);
       notify('PDF imported — review the content, then Save');
     });
+  };
 
   const rewrite = (instruction) =>
     run('Rewriting with AI…', async () => {

@@ -127,7 +127,7 @@ export default function Editor({ spec, onChange, types = [] }) {
         {(spec.gallery || []).map((g, i) => (
           <div className="item" key={i}>
             <div className="kv">
-              <img className="thumb" src={g.src} alt="" />
+              {g.src && <img className="thumb" src={g.src} alt="" />}
               <Bi value={g.caption} placeholder="Caption" onSet={(k, v) => edit((d) => ((d.gallery[i].caption ??= empty())[k] = v))} />
             </div>
             <button onClick={() => edit((d) => d.gallery.splice(i, 1))}>✕</button>
